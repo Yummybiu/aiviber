@@ -1,0 +1,27 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.env
+.pytest_cache/
+.hypothesis/
+.ruff_cache/
+
+# SQLite runtime data
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.idea/
+*.log
+
+# Kiro local cache (keep specs, ignore transient)
+.kiro/cache/
+_work_log.jsonl

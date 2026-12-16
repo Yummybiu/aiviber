@@ -1,0 +1,52 @@
+[project]
+name = "aiviber"
+version = "0.2.0"
+description = "Multi-agent task orchestration with evidence review, checkpoints and human approval."
+readme = "README.md"
+requires-python = ">=3.11,<3.14"
+dependencies = [
+    "pydantic>=2.6,<3",
+    "mcp>=1.9,<2",
+]
+
+[project.optional-dependencies]
+test = [
+    "pytest>=8.0",
+    "hypothesis>=6.100",
+]
+# Optional local control panel. SECURITY: the FastAPI panel ships with NO
+# authentication and MUST be bound to localhost only (see
+# dual_ai_orchestrator.app.server). Auth/TLS are out of MVP scope.
+server = [
+    "fastapi>=0.110",
+    "uvicorn>=0.27",
+]
+
+[project.scripts]
+dual-ai-orchestrator = "dual_ai_orchestrator.app.cli:main"
+dual-ai-discuss = "dual_ai_orchestrator.app.discussion_web:main"
+aiviber = "dual_ai_orchestrator.app.unified_web:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/dual_ai_orchestrator"]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.0",
+    "hypothesis>=6.100",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+addopts = "-ra"
+filterwarnings = ["error::DeprecationWarning"]
+
+[tool.hypothesis]
+# Hypothesis reads profiles registered in tests/conftest.py; this section documents intent.
+# Common preset: @settings(max_examples=100); critical idempotency/recovery/ledger/budget
+# properties may raise this via the CRITICAL_SETTINGS preset in dual_ai_orchestrator.common.testing.
