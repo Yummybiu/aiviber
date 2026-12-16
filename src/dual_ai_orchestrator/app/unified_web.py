@@ -1,4 +1,4 @@
-"""AiViber — unified control tower.
+"""启动 AiViber 本地面板.
 
 One port (8732), four tabs, one shared work log.  All existing functionality
 preserved; the standalone panels on their original ports continue to work.
@@ -103,10 +103,10 @@ class _DiscussStream:
             from dual_ai_orchestrator.app.discussion import DiscussionTurn
             from dual_ai_orchestrator.providers.interface import Prompt
 
-            self._q.put({"type":"status","message":"正在初始化 AI 讨论面板…"})
+            self._q.put({"type":"status","message":"正在准备讨论…"})
             panel = self._build_panel()
             proposer, skeptic, reviewer = panel[0], panel[1], panel[2]
-            self._q.put({"type":"status","message":"面板就绪，开始学术辩论（提案者A → 怀疑型PI·B → 复核C）…"})
+            self._q.put({"type":"status","message":"讨论开始，先拟定方案。"})
             turns: list = []
 
             def _transcript(turns_list):
@@ -118,7 +118,7 @@ class _DiscussStream:
                 """Stream a single turn: send turn_start, chunks, then final turn event."""
                 user_text = f"{instruction}\n\n【目前的讨论记录】\n{_transcript(turns)}"
                 prompt = Prompt(system=member.system_prompt, user=user_text)
-                self._q.put({"type":"status","message":f"🤔 {member.display} 正在思考…"})
+                self._q.put({"type":"status","message":f"正在生成{member.display}的回复…"})
                 self._q.put({"type":"turn_start","speaker":member.display,"model":member.model})
                 full_text = ""
                 try:
@@ -437,10 +437,10 @@ main{max-width:960px;margin:0 auto;padding:14px 18px 100px}
 <!-- ═══ tab bar ═══ -->
 <div id="tabbar">
  <span class="brand"><span class="dot"></span>AiViber</span>
- <button class="tab-btn active" data-tab="monitor" onclick="switchTab('monitor')">监视</button>
- <button class="tab-btn" data-tab="discuss" onclick="switchTab('discuss')">讨论</button>
+ <button class="tab-btn active" data-tab="monitor" onclick="switchTab('monitor')">运行记录</button>
+ <button class="tab-btn" data-tab="discuss" onclick="switchTab('discuss')">方案讨论</button>
  <button class="tab-btn" data-tab="vibe" onclick="switchTab('vibe')">执行</button>
- <button class="tab-btn" data-tab="auto" onclick="switchTab('auto')">自治</button>
+ <button class="tab-btn" data-tab="auto" onclick="switchTab('auto')">项目</button>
  <span style="flex:1"></span>
  <button class="mode-toggle vibe" id="modeToggle" onclick="toggleMode()" title="切换 Vibe / AiViber 模式">
   <span class="mode-label">Vibe</span>
@@ -449,11 +449,11 @@ main{max-width:960px;margin:0 auto;padding:14px 18px 100px}
 </div>
 
 <!-- ═══ mode banner ═══ -->
-<div id="mode-banner" class="vibe-mode">Vibe 模式 — 你和 Claude Code 直接协作。需要 AI 监督 AI 时，点右上角切换到 AiViber 模式。</div>
+<div id="mode-banner" class="vibe-mode">Vibe · 在 Claude Code 里发起任务。</div>
 
 <!-- ═══ status strip ═══ -->
 <div id="strip">
- <span id="stripText">监视标签 — 等待 cc 下发任务…</span>
+ <span id="stripText">按时间查看任务进度和审查意见。</span>
  <span id="stripStats" style="margin-left:auto"></span>
 </div>
 
@@ -462,18 +462,18 @@ main{max-width:960px;margin:0 auto;padding:14px 18px 100px}
 <!-- MONITOR -->
 <div class="panel active" id="panel-monitor">
  <div id="monitor-feed" style="text-align:center;color:var(--mut);padding:40px 0">
-  <p style="font-size:15px">等待 cc 开始执行任务…</p>
-  <p style="font-size:12px;margin-top:6px">在对话中说 "cc, 做 XXX"，每一步都会实时出现在这里</p>
+  <p style="font-size:15px">暂无运行记录</p>
+  <p style="font-size:12px;margin-top:6px">收到第一条事件后，这里会显示执行记录。</p>
  </div>
 </div>
 
 <!-- DISCUSS -->
 <div class="panel" id="panel-discuss">
  <div class="settings-row">
-  <input id="discuss-topic" placeholder="论文主线 / 讨论主题 …" style="flex:1;min-width:200px">
+  <input id="discuss-topic" placeholder="讨论主题，例如如何区分遮挡和光照对识别结果的影响？" style="flex:1;min-width:200px">
   <label>轮数<select id="discuss-rounds"><option>1</option><option selected>2</option><option>3</option></select></label>
   <button class="btn-primary" id="discuss-start" onclick="startDiscuss()">开始讨论</button>
-  <button class="btn-stop" id="discuss-stop" onclick="stopStream()" style="display:none">停止</button>
+  <button class="btn-stop" id="discuss-stop" onclick="stopStream()" title="断开后，后台任务可能仍在运行" style="display:none">断开连接</button>
  </div>
  <div id="discuss-feed"></div>
 </div>
@@ -481,9 +481,9 @@ main{max-width:960px;margin:0 auto;padding:14px 18px 100px}
 <!-- VIBE -->
 <div class="panel" id="panel-vibe">
  <div class="settings-row">
-  <input id="vibe-task" placeholder="描述任务… 例如: 创建一个数据分析脚本" style="flex:1;min-width:200px">
+  <input id="vibe-task" placeholder="例如，写个脚本统计每个类别的样本数" style="flex:1;min-width:200px">
   <button class="btn-primary" id="vibe-start" onclick="startVibe()">执行</button>
-  <button class="btn-stop" id="vibe-stop" onclick="stopStream()" style="display:none">停止</button>
+  <button class="btn-stop" id="vibe-stop" onclick="stopStream()" title="断开后，后台任务可能仍在运行" style="display:none">断开连接</button>
  </div>
  <div id="vibe-feed"></div>
 </div>
@@ -493,29 +493,29 @@ main{max-width:960px;margin:0 auto;padding:14px 18px 100px}
  <div class="settings-row">
   <label>执行者<select id="auto-exec-model" style="min-width:150px"><option>加载中…</option></select></label>
   <label>审查者<select id="auto-sup-model" style="min-width:150px"><option>加载中…</option></select></label>
-  <button class="tab-btn" onclick="loadAutoModels()" style="font-size:11px;padding:6px 10px;border:1px solid var(--border);border-radius:6px" title="重新拉取模型列表">↻ 刷新模型</button>
-  <button class="tab-btn" onclick="showReport()" style="font-size:11px;padding:6px 10px;border:1px solid var(--border);border-radius:6px" title="查看本项目进展报告">📄 进展报告</button>
-  <button class="tab-btn" onclick="showProjects()" style="font-size:11px;padding:6px 10px;border:1px solid var(--border);border-radius:6px" title="查看并切换已有项目">📁 我的项目</button>
-  <button class="tab-btn" onclick="exportPaper()" style="font-size:11px;padding:6px 10px;border:1px solid var(--border);border-radius:6px" title="把工作区各章节拼成论文初稿">📝 导出论文</button>
-  <button class="tab-btn" onclick="$('auto-upload-input').click()" style="font-size:11px;padding:6px 10px;border:1px solid var(--border);border-radius:6px" title="上传实验结果文件到 inputs/(你跑完实验后用)">📤 上传结果</button>
-  <button class="tab-btn" id="auto-continue-btn" onclick="startAuto('已审阅，请继续推进下一步。')" style="font-size:11px;padding:6px 10px;border:1px solid var(--green);border-radius:6px;color:var(--green)" title="基于已有进展继续推进本项目">▶ 继续推进</button>
+  <button class="tab-btn" onclick="loadAutoModels()" style="font-size:11px;padding:6px 10px;border:1px solid var(--border);border-radius:6px" title="重新加载模型列表">刷新列表</button>
+  <button class="tab-btn" onclick="showReport()" style="font-size:11px;padding:6px 10px;border:1px solid var(--border);border-radius:6px" title="查看本项目进展报告">进展报告</button>
+  <button class="tab-btn" onclick="showProjects()" style="font-size:11px;padding:6px 10px;border:1px solid var(--border);border-radius:6px" title="查看并切换已有项目">切换项目</button>
+  <button class="tab-btn" onclick="exportPaper()" style="font-size:11px;padding:6px 10px;border:1px solid var(--border);border-radius:6px" title="合并各章并导出 Markdown">导出初稿</button>
+  <button class="tab-btn" onclick="$('auto-upload-input').click()" style="font-size:11px;padding:6px 10px;border:1px solid var(--border);border-radius:6px" title="保存到当前项目的 inputs/ 目录">上传结果</button>
+  <button class="tab-btn" id="auto-continue-btn" onclick="startAuto('已审阅，请继续推进下一步。')" style="font-size:11px;padding:6px 10px;border:1px solid var(--green);border-radius:6px;color:var(--green)" title="确认已审阅上一步，继续运行当前项目">确认并继续</button>
   <input type="file" id="auto-upload-input" style="display:none" multiple onchange="uploadInputs(this.files)">
  </div>
  <div class="settings-row">
-  <input id="auto-project" placeholder="项目目录名 (例: my_paper)" style="width:200px" value="my_project">
-  <input id="auto-task" placeholder="描述任务… (全制度执法模式)" style="flex:1;min-width:200px">
+  <input id="auto-project" placeholder="项目目录名，例如 my_paper" style="width:200px" value="my_project">
+  <input id="auto-task" placeholder="例如，比较遮挡前后各类动作的识别准确率" style="flex:1;min-width:200px">
   <button class="btn-primary" id="auto-start" onclick="startAuto()">执行</button>
-  <button class="btn-stop" id="auto-stop" onclick="stopStream()" style="display:none">停止</button>
+  <button class="btn-stop" id="auto-stop" onclick="stopStream()" title="断开后，后台任务可能仍在运行" style="display:none">断开连接</button>
  </div>
  <details class="constitution-box">
-  <summary>📜 项目宪法（强烈建议填写——核心问题/主张会成为复核基准，AI 不得偏离）</summary>
+  <summary>研究问题和复核依据（可选）</summary>
   <div class="constitution-fields">
-   <input id="auto-cq" placeholder="核心研究问题（如：per-timestep 证据学习能否提升脏数据下的鲁棒性？）">
-   <input id="auto-pc" placeholder="核心主张（如：逐帧模态可靠性加权在遮挡/噪声下掉点最少且不确定性可校准）">
-   <input id="auto-field" placeholder="研究领域（如：多模态动作识别 / 鲁棒融合）">
+   <input id="auto-cq" placeholder="研究问题，例如遮挡会影响哪些动作的识别？">
+   <input id="auto-pc" placeholder="待验证的假设，例如手部遮挡对精细动作的影响更大">
+   <input id="auto-field" placeholder="研究领域，例如视频动作识别">
   </div>
  </details>
- <p style="font-size:12px;color:var(--mut);margin:6px 2px">AI 只在独立工作区 <code>AiViber-Workspace/&lt;项目目录名&gt;</code> 内读写，不会碰主项目。执行者用强模型干活，审查者建议用<b>不同模型族</b>独立审查。</p>
+ <p style="font-size:12px;color:var(--mut);margin:6px 2px">项目文件保存在 <code>AiViber-Workspace/&lt;项目目录名&gt;/</code>。实验结果可以上传到 <code>inputs/</code>。</p>
  <div id="auto-feed"></div>
 </div>
 </main>
@@ -583,7 +583,7 @@ function _restoreDiscussFeed(){
  btn.innerHTML='<span class="mode-dot"></span><span class="mode-label">'+(currentMode==='vibe'?'Vibe':'AiViber')+'</span>';
  banner.className=currentMode==='vibe'?'vibe-mode':'aiviber-mode';
  if(currentMode==='aiviber'){
-  banner.textContent='AiViber 模式 — Claude Code 执行 + DeepSeek 审查。AI 监督 AI，你站在回路之上。';
+  banner.textContent='AiViber · 执行和审查可以用不同的模型。';
   $('liveDot').classList.add('on');
  }
 })();
@@ -592,10 +592,10 @@ function _restoreDiscussFeed(){
  const tab=activeTab;
  $$('.tab-btn').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));
  $$('.panel').forEach(p=>p.classList.toggle('active',p.id==='panel-'+tab));
- if(tab==='monitor'){connectMonitor();$('stripText').textContent='监视标签 — 实时显示 Claude Code  DeepSeek 对话';}
- else if(tab==='discuss'){$('stripText').textContent='讨论标签 — 多 AI 学术攻防';_restoreDiscussFeed();}
- else if(tab==='vibe'){$('stripText').textContent='执行标签 — AI 用真实工具干事';}
- else if(tab==='auto'){$('stripText').textContent='自治标签 — 全制度执法的自主执行';}
+ if(tab==='monitor'){connectMonitor();$('stripText').textContent='按时间查看任务进度和审查意见。';}
+ else if(tab==='discuss'){$('stripText').textContent='先拟定方案，逐轮修改后再复核。';_restoreDiscussFeed();}
+ else if(tab==='vibe'){$('stripText').textContent='执行任务时可能会读写文件或运行命令。';}
+ else if(tab==='auto'){$('stripText').textContent='按项目保存进度，遇到需要确认的操作时暂停。';}
 })();
 
 /* ═══ scroll ═══ */
@@ -618,10 +618,10 @@ function toggleMode(){
  btn.innerHTML='<span class="mode-dot"></span><span class="mode-label">'+(currentMode==='vibe'?'Vibe':'AiViber')+'</span>';
  banner.className=currentMode==='vibe'?'vibe-mode':'aiviber-mode';
  if(currentMode==='vibe'){
-  banner.textContent='Vibe 模式 — 你和 Claude Code 直接协作。需要 AI 监督 AI 时，点右上角切换到 AiViber 模式。';
+  banner.textContent='Vibe · 在 Claude Code 里发起任务。';
   $('liveDot').classList.remove('on');
  }else{
-  banner.textContent='AiViber 模式 — Claude Code 执行 + DeepSeek 审查。AI 监督 AI，你站在回路之上。';
+  banner.textContent='AiViber · 执行和审查可以用不同的模型。';
   $('liveDot').classList.add('on');
   if(activeTab==='monitor')connectMonitor();
  }
@@ -635,10 +635,10 @@ function switchTab(tab){
  $$('.tab-btn').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));
  $$('.panel').forEach(p=>p.classList.toggle('active',p.id==='panel-'+tab));
  $('liveDot').classList.toggle('on',tab==='monitor'||eventCount>0);
- if(tab==='monitor'){connectMonitor();$('stripText').textContent='监视标签 — 实时显示 Claude Code  DeepSeek 对话';}
- else if(tab==='discuss'){$('stripText').textContent='讨论标签 — 多 AI 学术攻防';_restoreDiscussFeed();}
- else if(tab==='vibe'){$('stripText').textContent='执行标签 — AI 用真实工具干事';}
- else if(tab==='auto'){$('stripText').textContent='自治标签 — 全制度执法的自主执行';
+ if(tab==='monitor'){connectMonitor();$('stripText').textContent='按时间查看任务进度和审查意见。';}
+ else if(tab==='discuss'){$('stripText').textContent='先拟定方案，逐轮修改后再复核。';_restoreDiscussFeed();}
+ else if(tab==='vibe'){$('stripText').textContent='执行任务时可能会读写文件或运行命令。';}
+ else if(tab==='auto'){$('stripText').textContent='按项目保存进度，遇到需要确认的操作时暂停。';
   if(!$('auto-exec-model').dataset.loaded){$('auto-exec-model').dataset.loaded='1';loadAutoModels();}}
 }
 
@@ -694,7 +694,7 @@ function connectMonitor(){
   let cls='card ';
   if(ev.actor==='claude')cls+='claude';
   else if(ev.actor==='deepseek')cls+='deepseek';
-  const icons={claude:'Claude Code (执行)',deepseek:'DeepSeek (审查)',human:'人类',system:'系统'};
+  const icons={claude:'Claude Code (执行)',deepseek:'DeepSeek (审查)',human:'用户',system:'系统'};
   const colors={claude:'var(--accent)',deepseek:'var(--purple)',human:'var(--green)',system:'var(--mut)'};
   d.className=cls;
   d.innerHTML='<div class="head"><span class="who" style="color:'+(colors[ev.actor]||colors.system)+'">'
@@ -710,7 +710,7 @@ function startDiscuss(){
  const topic=$('discuss-topic').value.trim();if(!topic)return;
  const rounds=$('discuss-rounds').value;
  $('discuss-start').disabled=true;$('discuss-stop').style.display='';
- $('discuss-feed').innerHTML='<div class="card human" style="text-align:center;color:var(--mut)">⏳ 正在连接 AI 面板…（DeepSeek 生成研究方案约需 30-60 秒，请耐心等待）</div>';currentCard=null;
+ $('discuss-feed').innerHTML='<div class="card human" style="text-align:center;color:var(--mut)">正在连接，等待第一版方案…</div>';currentCard=null;
  _saveDiscuss(topic,rounds,[]);
 
  sseConnect('/api/discuss/stream?topic='+encodeURIComponent(topic)+'&rounds='+rounds,function(ev){
@@ -722,7 +722,7 @@ function startDiscuss(){
   }
   if(ev.type==='status'){
    const d=document.createElement('div');
-   d.className='card human';d.innerHTML='<div class="body">⚠️ '+escapeHtml(ev.message||'')+'</div>';
+   d.className='card human';d.innerHTML='<div class="body">'+escapeHtml(ev.message||'')+'</div>';
    $('discuss-feed').appendChild(d);smartScroll();return;
   }
   if(ev.type==='turn_start'){
@@ -809,7 +809,7 @@ function loadAutoModels(){
   const supDef=saved.supervisor||(d.defaults&&d.defaults.supervisor)||'';
   ex.innerHTML=''; sup.innerHTML='';
   d.models.forEach(m=>{
-   const o1=document.createElement('option');o1.value=m.id;o1.textContent=m.id+(m.tool_call?'':' (无工具)');
+   const o1=document.createElement('option');o1.value=m.id;o1.textContent=m.id+(m.tool_call?'':'（不支持工具调用）');
    if(m.id===exDef)o1.selected=true; ex.appendChild(o1);
    const o2=document.createElement('option');o2.value=m.id;o2.textContent=m.id;
    if(m.id===supDef)o2.selected=true; sup.appendChild(o2);
@@ -825,7 +825,7 @@ async function startAuto(directive){
   try{
    const a=await fetch('/api/auto/active?project='+encodeURIComponent(project||'project')).then(r=>r.json());
    if(a&&a.active){
-    if(!confirm('项目「'+(project||'project')+'」正在后台运行中。\n\n确定要再启动一次吗？（可能与正在运行的会话冲突，不建议）\n\n建议：换个项目名，或等它停下。')) {$('auto-start').disabled=false;return;}
+    if(!confirm('项目「'+(project||'project')+'」还在后台运行。同时启动两个会话可能会写入同一批文件。\n\n仍要启动新会话吗？')) {$('auto-start').disabled=false;return;}
    }
   }catch(_){}
  }
@@ -874,12 +874,12 @@ async function resumeAuto(approve){
   // abort: just record the human chose to stop; do not resume.
   const fb=$('auto-feed');const d=document.createElement('div');d.className='card';
   d.style.cssText='border-left:3px solid var(--mut)';
-  d.innerHTML='<div class="head"><span class="who" style="color:var(--mut)">⛔ 已中止</span></div>'
-   +'<div class="body">你选择不继续该升级点。项目已保存，可稍后从「我的项目」继续。</div>';
+  d.innerHTML='<div class="head"><span class="who" style="color:var(--mut)">保持暂停</span></div>'
+   +'<div class="body">本次没有继续执行。稍后可从「切换项目」打开记录。</div>';
   fb.appendChild(d);smartScroll();return;
  }
  if(approve==='directive'){
-  directive=(await askText('给 AI 的指示','它会据此继续推进（Ctrl+Enter 确定，Esc 取消）')||'').trim();
+  directive=(await askText('接下来怎么做？','写下修改意见，按 Ctrl+Enter 继续，Esc 取消')||'').trim();
   if(!directive)return;
  }else{
   directive='已审阅并批准，请按计划继续推进下一步。';
@@ -896,7 +896,7 @@ function vibeRender(ev,feedId){
 
  if(ev.type==='status'){
   let extra=ev.workspace?('  · 工作区: '+ev.workspace):'';
-  if(ev.persistent)extra+='  · 💾 持久项目:'+(ev.project_id||'');
+  if(ev.persistent)extra+='  · 项目: '+(ev.project_id||'');
   if(ev.executor_model)extra+='  · 执行:'+ev.executor_model+' / 审查:'+(ev.supervisor_model||'?');
   $('stripText').textContent=(ev.message||'')+extra;
   return;
@@ -904,7 +904,7 @@ function vibeRender(ev,feedId){
  if(ev.type==='resumed'){
   const d=document.createElement('div');d.className='card';
   d.style.cssText='border-left:3px solid var(--accent);background:#0c1824';
-  d.innerHTML='<div class="head"><span class="who" style="color:var(--accent)">🔄 接续已有项目</span></div>'
+  d.innerHTML='<div class="head"><span class="who" style="color:var(--accent)">载入已有进度</span></div>'
    +'<div class="body">'+escapeHtml(ev.message||'')+'</div>';
   feed.appendChild(d);smartScroll();return;
  }
@@ -922,13 +922,13 @@ function vibeRender(ev,feedId){
  }
  if(ev.type==='tool_result'){
   const d=document.createElement('div');d.className='card tool-result';
-  d.innerHTML='<div class="head"><span class="who" style="color:var(--mut)">📋 结果: '+ev.name+'</span></div>'
+  d.innerHTML='<div class="head"><span class="who" style="color:var(--mut)">工具返回 · '+ev.name+'</span></div>'
    +'<div class="body">'+escapeHtml((ev.result||'').slice(0,3000))+'</div>';
   feed.appendChild(d);smartScroll();return;
  }
  if(ev.type==='gate_blocked'){
   const d=document.createElement('div');d.className='card gate';
-  d.innerHTML='<div class="head"><span class="who" style="color:var(--red)">🚫 权限门拦截: '+ev.tool+'</span></div>'
+  d.innerHTML='<div class="head"><span class="who" style="color:var(--red)">权限不足，已拦截 · '+ev.tool+'</span></div>'
    +'<div class="body">级别: '+ev.level+' — '+escapeHtml(ev.reason||'')+'</div>';
   feed.appendChild(d);smartScroll();return;
  }
@@ -937,7 +937,7 @@ function vibeRender(ev,feedId){
   let card=feed.querySelector('.card.streaming');
   if(!card){
    card=document.createElement('div');card.className='card streaming';
-   card.innerHTML='<div class="head"><span class="who" style="color:var(--accent)">✍️ 执行者输出中…</span></div>'
+   card.innerHTML='<div class="head"><span class="who" style="color:var(--accent)">正在整理执行结果…</span></div>'
      +'<div class="body" data-stream=""></div>';
    feed.appendChild(card);
   }
@@ -952,12 +952,12 @@ function vibeRender(ev,feedId){
   if(sc){
    sc.classList.remove('streaming');
    const who=sc.querySelector('.who');
-   if(who)who.textContent='✓ 执行者总结 ('+ev.tools_used+' tools)';
+   if(who)who.textContent='执行摘要 · 调用工具 '+ev.tools_used+' 次';
    smartScroll();return;
   }
   // No streamed text (e.g. tool-only turn): show the summary card.
   const d=document.createElement('div');d.className='card';
-  d.innerHTML='<div class="head"><span class="who" style="color:var(--accent)">✓ 执行者总结 ('+ev.tools_used+' tools)</span></div>'
+  d.innerHTML='<div class="head"><span class="who" style="color:var(--accent)">执行摘要 · 调用工具 '+ev.tools_used+' 次</span></div>'
    +'<div class="body">'+escapeHtml((ev.summary||'').slice(0,4000))+'</div>';
   feed.appendChild(d);smartScroll();return;
  }
@@ -965,19 +965,19 @@ function vibeRender(ev,feedId){
   const opts=(ev.options||[]).map(o=>'  · ['+escapeHtml(o.id)+'] '+escapeHtml(o.desc)).join('<br>');
   const d=document.createElement('div');d.className='card';
   d.style.cssText='border-left:3px solid var(--orange)';
-  d.innerHTML='<div class="head"><span class="who" style="color:var(--orange)">🔀 决策岔路口：求裁决</span></div>'
+  d.innerHTML='<div class="head"><span class="who" style="color:var(--orange)">待决定的问题</span></div>'
    +'<div class="body"><b>'+escapeHtml(ev.decision||'')+'</b>'
-   +(opts?('<br>候选方案：<br>'+opts):'')
+   +(opts?('<br>'+opts):'')
    +(ev.recommended?('<br><span style="color:var(--mut);font-size:11px">执行者推荐：'+escapeHtml(ev.recommended)+'</span>'):'')
    +(ev.reversibility?('<br><span style="color:var(--mut);font-size:11px">可逆性：'+escapeHtml(ev.reversibility)+'</span>'):'')
    +'</div>';
   feed.appendChild(d);smartScroll();return;
  }
  if(ev.type==='decision_verdict'){
-  const map={'AUTO_DECIDE':['✅ 自动裁定（低风险）','#3a3'],
-             'REQUEST_EVIDENCE':['📑 需补证据再定','var(--orange)'],
-             'ESCALATE_HUMAN':['🛑 升级人工裁决','var(--red)']};
-  const m=map[ev.triage]||['裁决',ev.triage];
+  const map={'AUTO_DECIDE':['已自动处理（低风险）','#3a3'],
+             'REQUEST_EVIDENCE':['需要补充证据','var(--orange)'],
+             'ESCALATE_HUMAN':['等待人工确认','var(--red)']};
+  const m=map[ev.triage]||['处理结果',ev.triage];
   const d=document.createElement('div');d.className='card review-card';
   let body='<b>'+escapeHtml(ev.decision||'')+'</b>';
   if(ev.level)body+='  <span style="color:var(--mut);font-size:11px">权限'+escapeHtml(ev.level)+'</span>';
@@ -993,10 +993,10 @@ function vibeRender(ev,feedId){
   d.style.cssText='border-left:3px solid var(--purple)';
   let body=escapeHtml(ev.statement||'');
   if(ev.evidence_present&&ev.evidence_present.length)
-   body+='<br><span style="color:var(--green);font-size:11px">✓ 证据文件存在：'+escapeHtml(ev.evidence_present.join('、'))+'</span>';
+   body+='<br><span style="color:var(--green);font-size:11px">已找到的文件：'+escapeHtml(ev.evidence_present.join('、'))+'</span>';
   if(ev.evidence_missing&&ev.evidence_missing.length)
-   body+='<br><span style="color:var(--red);font-size:11px">⚠ 引用的证据文件不存在（按缺失处理）：'+escapeHtml(ev.evidence_missing.join('、'))+'</span>';
-  d.innerHTML='<div class="head"><span class="who" style="color:var(--purple)">🔬 独立复核中…'
+   body+='<br><span style="color:var(--red);font-size:11px">⚠ 找不到以下证据文件：'+escapeHtml(ev.evidence_missing.join('、'))+'</span>';
+  d.innerHTML='<div class="head"><span class="who" style="color:var(--purple)">正在复核结论…'
    +(ev.high_risk?' <span style="color:var(--red)">[高风险结论]</span>':'')+'</span></div>'
    +'<div class="body">'+body+'</div>';
   feed.appendChild(d);smartScroll();return;
@@ -1005,7 +1005,7 @@ function vibeRender(ev,feedId){
   const files=(ev.files||[]).map(f=>'  · inputs/'+escapeHtml(f)).join('<br>');
   const d=document.createElement('div');d.className='card';
   d.style.cssText='border-left:3px solid var(--green)';
-  d.innerHTML='<div class="head"><span class="who" style="color:var(--green)">📂 检测到实验结果（'+(ev.count||0)+' 个）</span></div>'
+  d.innerHTML='<div class="head"><span class="who" style="color:var(--green)">找到实验结果（'+(ev.count||0)+' 个）</span></div>'
    +'<div class="body">'+escapeHtml(ev.message||'')+(files?('<br>'+files):'')+'</div>';
   feed.appendChild(d);smartScroll();return;
  }
@@ -1015,20 +1015,20 @@ function vibeRender(ev,feedId){
    card.style.cssText='border-left:3px solid var(--accent)';
    feed.insertBefore(card,feed.firstChild);}
   if(!ev.has_plan){
-   card.innerHTML='<div class="head"><span class="who" style="color:var(--accent)">🗺 研究计划</span></div>'
+   card.innerHTML='<div class="head"><span class="who" style="color:var(--accent)">研究计划</span></div>'
     +'<div class="body">'+escapeHtml(ev.message||'尚无计划')+'</div>';
    return;
   }
   const steps=(ev.stages||[]).map(s=>{
    const cls=s.done?'done':(s.current?'current':'');
    const mark=s.done?'✓':(s.current?'▶':'');
-   const hh=s.needs_human?'<span class="human-tag">你来跑</span>':'';
+   const hh=s.needs_human?'<span class="human-tag">手动运行</span>':'';
    return '<div class="plan-step '+cls+'"><span class="ic">'+mark+'</span>'
      +'<span class="lbl">'+escapeHtml(s.title)+'</span>'+hh+'</div>';
   }).join('');
   const pg=ev.progress||[0,0];
   const pct=pg[1]?Math.round(pg[0]/pg[1]*100):0;
-  card.innerHTML='<div class="head"><span class="who" style="color:var(--accent)">🗺 研究计划 '+pg[0]+'/'+pg[1]
+  card.innerHTML='<div class="head"><span class="who" style="color:var(--accent)">研究计划 '+pg[0]+'/'+pg[1]
    +(ev.finished?' · 全部完成 ✓':'')+'</span></div>'
    +'<div class="body"><div class="progress-mini"><i style="width:'+pct+'%"></i></div>'+steps+'</div>';
   // also surface stage progress in the top status strip (global sense of where we are)
@@ -1040,7 +1040,7 @@ function vibeRender(ev,feedId){
  if(ev.type==='plan_created'){
   const d=document.createElement('div');d.className='card';
   d.style.cssText='border-left:3px solid var(--accent)';
-  d.innerHTML='<div class="head"><span class="who" style="color:var(--accent)">🗺 研究计划已确定</span></div>'
+  d.innerHTML='<div class="head"><span class="who" style="color:var(--accent)">已生成研究计划</span></div>'
    +'<div class="body">'+escapeHtml(ev.message||'')+'</div>';
   feed.appendChild(d);smartScroll();return;
  }
@@ -1049,24 +1049,24 @@ function vibeRender(ev,feedId){
   const d=document.createElement('div');d.className='card';
   d.style.cssText='border-left:3px solid '+(human?'var(--orange)':'#3a3');
   d.innerHTML='<div class="head"><span class="who" style="color:'+(human?'var(--orange)':'#3a3')+'">'
-   +(human?'⏸ 阶段交付（等你跑实验）':'✓ 阶段完成')+'：'+escapeHtml(ev.title||'')+'</span></div>'
+   +(human?'等待手动运行实验':'✓ 阶段完成')+'：'+escapeHtml(ev.title||'')+'</span></div>'
    +'<div class="body">'+escapeHtml(ev.message||'')+'</div>';
   feed.appendChild(d);smartScroll();return;
  }
  if(ev.type==='stage_blocked'){
   const d=document.createElement('div');d.className='card';
   d.style.cssText='border-left:3px solid var(--orange)';
-  d.innerHTML='<div class="head"><span class="who" style="color:var(--orange)">⟳ 阶段复核未通过：'+escapeHtml(ev.title||'')+'</span></div>'
+  d.innerHTML='<div class="head"><span class="who" style="color:var(--orange)">阶段复核未通过：'+escapeHtml(ev.title||'')+'</span></div>'
    +'<div class="body">'+escapeHtml(ev.message||'')+(ev.review?('<br><span style="color:var(--mut);font-size:11px">'+escapeHtml(ev.review)+'</span>'):'')+'</div>';
   feed.appendChild(d);smartScroll();return;
  }
  if(ev.type==='verify_result'){
-  const map={'PROCEED':['✅ 独立复核通过','#3a3'],
-             'CORRECTION':['🔁 独立复核要求修正','var(--orange)'],
-             'ESCALATION':['🛑 独立复核升级人工','var(--red)']};
+  const map={'PROCEED':['复核通过','#3a3'],
+             'CORRECTION':['复核意见 · 需要修改','var(--orange)'],
+             'ESCALATION':['复核意见 · 需要人工确认','var(--red)']};
   const m=map[ev.disposition]||['独立复核',ev.disposition];
   const d=document.createElement('div');d.className='card review-card';
-  let body='裁定: '+escapeHtml(ev.verdict||'')+'  ·  '+escapeHtml(ev.statement||'');
+  let body='复核结果: '+escapeHtml(ev.verdict||'')+'  ·  '+escapeHtml(ev.statement||'');
   if(ev.falsification_condition)body+='<br><span style="color:var(--mut);font-size:11px">可证伪条件: '+escapeHtml(ev.falsification_condition)+'</span>';
   if(ev.reason)body+='<br><span style="color:var(--red);font-size:11px">'+escapeHtml(ev.reason)+'</span>';
   d.innerHTML='<div class="head"><span class="who" style="color:'+m[1]+'">'+m[0]+'</span></div>'
@@ -1076,7 +1076,7 @@ function vibeRender(ev,feedId){
  if(ev.type==='review'){
   const ok=(ev.content||'').toUpperCase().startsWith('APPROVED');
   const d=document.createElement('div');d.className='card review-card';
-  d.innerHTML='<div class="head"><span class="who" style="color:var(--purple)">🔍 审查者: '+(ok?'通过 ✓':'需修改')+'</span></div>'
+  d.innerHTML='<div class="head"><span class="who" style="color:var(--purple)">审查结果 · '+(ok?'通过 ✓':'需修改')+'</span></div>'
    +'<div class="body">'+escapeHtml(ev.content||'')+'</div>';
   feed.appendChild(d);smartScroll();return;
  }
@@ -1087,15 +1087,15 @@ function vibeRender(ev,feedId){
  }
  if(ev.type==='escalation'){
   const d=document.createElement('div');d.className='card gate';
-  let html='<div class="head"><span class="who" style="color:var(--red)">⚠ 需要人工决策</span></div>'
+  let html='<div class="head"><span class="who" style="color:var(--red)">等待确认</span></div>'
    +'<div class="body">'+escapeHtml(ev.message||ev.reason||'')
    +'<br><span style="color:var(--mut);font-size:11px">'+escapeHtml(ev.reason||'')+' (级别: '+(ev.level||'P3')+')</span>';
   // Human-on-the-loop controls — only on the Auto tab feed.
   if(feedId==='auto-feed'){
    html+='<div class="hitl-actions">'
-    +'<button class="hitl-btn approve" onclick="resumeAuto(true)">✅ 批准继续</button>'
-    +'<button class="hitl-btn direct" onclick="resumeAuto(\'directive\')">✋ 给指示后继续</button>'
-    +'<button class="hitl-btn abort" onclick="resumeAuto(false)">⛔ 中止</button></div>';
+    +'<button class="hitl-btn approve" onclick="resumeAuto(true)">批准并继续</button>'
+    +'<button class="hitl-btn direct" onclick="resumeAuto(\'directive\')">补充说明后继续</button>'
+    +'<button class="hitl-btn abort" onclick="resumeAuto(false)">暂不继续</button></div>';
   }
   html+='</div>';
   d.innerHTML=html;
@@ -1104,17 +1104,17 @@ function vibeRender(ev,feedId){
  if(ev.type==='human_directive'){
   const d=document.createElement('div');d.className='card';
   d.style.cssText='border-left:3px solid var(--green)';
-  d.innerHTML='<div class="head"><span class="who" style="color:var(--green)">🧭 收到你的指示</span></div>'
+  d.innerHTML='<div class="head"><span class="who" style="color:var(--green)">已收到补充说明</span></div>'
    +'<div class="body">'+escapeHtml(ev.message||ev.directive||'')+'</div>';
   feed.appendChild(d);smartScroll();return;
  }
  if(ev.type==='constitution'){
   const d=document.createElement('div');d.className='card';
   d.style.cssText='border-left:3px solid var(--purple);background:#140f1f';
-  d.innerHTML='<div class="head"><span class="who" style="color:var(--purple)">📜 项目宪法已锚定</span></div>'
+  d.innerHTML='<div class="head"><span class="who" style="color:var(--purple)">本次复核依据</span></div>'
    +'<div class="body">'+escapeHtml(ev.message||'')
-   +'<br><span style="color:var(--mut);font-size:11px">核心问题：'+escapeHtml(ev.central_question||'')+'</span>'
-   +'<br><span style="color:var(--mut);font-size:11px">核心主张：'+escapeHtml(ev.primary_claim||'')+'</span></div>';
+   +'<br><span style="color:var(--mut);font-size:11px">研究问题：'+escapeHtml(ev.central_question||'')+'</span>'
+   +'<br><span style="color:var(--mut);font-size:11px">待验证的假设：'+escapeHtml(ev.primary_claim||'')+'</span></div>';
   feed.appendChild(d);smartScroll();return;
  }
  if(ev.type==='usage'){
@@ -1126,9 +1126,9 @@ function vibeRender(ev,feedId){
   const chips=[['执行者',mc.executor||0,'var(--accent)'],['审查者',mc.supervisor||0,'var(--purple)'],
                ['复核',mc.verifier||0,'var(--cyan)']]
    .map(c=>'<span class="usage-chip" style="border-color:'+c[2]+';color:'+c[2]+'">'+c[0]+' '+c[1]+'</span>').join('');
-  const tok=(ev.total_tokens!=null)?(ev.total_tokens.toLocaleString()+' tokens'):'token 用量：中转未提供';
-  card.innerHTML='<div class="head"><span class="who" style="color:var(--cyan)">📊 用量</span>'
-   +'<span class="ts">共 '+(ev.total_calls||0)+' 次模型调用 · '+(ev.tools_called||0)+' 次工具</span></div>'
+  const tok=(ev.total_tokens!=null)?(ev.total_tokens.toLocaleString()+' tokens'):'接口未返回 token 用量';
+  card.innerHTML='<div class="head"><span class="who" style="color:var(--cyan)">调用统计</span>'
+   +'<span class="ts">共 '+(ev.total_calls||0)+' 次模型调用 · '+(ev.tools_called||0)+' 次工具调用</span></div>'
    +'<div class="body"><div class="usage-chips">'+chips+'</div>'
    +'<div style="font-size:11px;color:var(--mut);margin-top:6px">'+escapeHtml(tok)
    +'　·　预算上限 $'+(ev.budget_limit!=null?ev.budget_limit:'?')+'</div></div>';
@@ -1157,7 +1157,7 @@ function showReport(){
  let card=feed.querySelector('.report-card');
  if(!card){card=document.createElement('div');card.className='card report-card';
   card.style.cssText='border-left:3px solid var(--cyan)';feed.insertBefore(card,feed.firstChild);}
- card.innerHTML='<div class="head"><span class="who" style="color:var(--cyan)">📄 进展报告</span></div><div class="body">加载中…</div>';
+ card.innerHTML='<div class="head"><span class="who" style="color:var(--cyan)">进展报告</span></div><div class="body">加载中…</div>';
  fetch('/api/report?project='+encodeURIComponent(project)).then(r=>r.json()).then(d=>{
   const md=(d&&d.markdown)?d.markdown:(d&&d.error?('加载失败: '+d.error):'无内容');
   card.querySelector('.body').textContent=md;
@@ -1170,15 +1170,15 @@ function showProjects(){
  let card=feed.querySelector('.projects-card');
  if(!card){card=document.createElement('div');card.className='card projects-card';
   card.style.cssText='border-left:3px solid var(--accent2)';feed.insertBefore(card,feed.firstChild);}
- card.innerHTML='<div class="head"><span class="who" style="color:var(--accent2)">📁 我的项目</span></div><div class="body">加载中…</div>';
+ card.innerHTML='<div class="head"><span class="who" style="color:var(--accent2)">切换项目</span></div><div class="body">加载中…</div>';
  fetch('/api/projects').then(r=>r.json()).then(d=>{
   const ps=(d&&d.projects)||[];
   const body=card.querySelector('.body');
-  if(!ps.length){body.textContent='还没有持久化的项目。在下面输入项目名并执行，即可创建第一个。';return;}
+  if(!ps.length){body.textContent='暂无项目。填写目录名和任务后，点击「执行」即可创建。';return;}
   body.innerHTML=ps.map(p=>{
    const pg=p.progress||[0,0];
    const pct=pg[1]?Math.round(pg[0]/pg[1]*100):0;
-   const stage=p.finished?'全部完成 ✓':(p.current_stage?('当前：'+escapeHtml(p.current_stage)):'未开始计划');
+   const stage=p.finished?'全部完成 ✓':(p.current_stage?('当前：'+escapeHtml(p.current_stage)):'尚未开始');
    return '<div class="proj-item" onclick="pickProject(\''+encodeURIComponent(p.name)+'\')">'
      +'<div style="display:flex;justify-content:space-between;align-items:center">'
      +'<b style="color:var(--txt-hi)">'+escapeHtml(p.name)+'</b>'
@@ -1200,14 +1200,14 @@ function exportPaper(){
  let card=feed.querySelector('.paper-card');
  if(!card){card=document.createElement('div');card.className='card paper-card';
   card.style.cssText='border-left:3px solid var(--purple)';feed.insertBefore(card,feed.firstChild);}
- card.innerHTML='<div class="head"><span class="who" style="color:var(--purple)">📝 论文初稿</span></div><div class="body">拼装中…</div>';
+ card.innerHTML='<div class="head"><span class="who" style="color:var(--purple)">论文初稿</span></div><div class="body">正在合并章节…</div>';
  fetch('/api/paper?project='+encodeURIComponent(project)).then(r=>r.json()).then(d=>{
-  const md=(d&&d.markdown)?d.markdown:(d&&d.error?('拼装失败: '+d.error):'无内容');
+  const md=(d&&d.markdown)?d.markdown:(d&&d.error?('导出失败: '+d.error):'无内容');
   const dl='/api/paper?download=1&project='+encodeURIComponent(project);
   card.querySelector('.body').innerHTML=
-   '<div style="margin-bottom:8px"><a href="'+dl+'" class="hitl-btn direct" style="text-decoration:none" download>⬇ 下载 .md</a></div>'
+   '<div style="margin-bottom:8px"><a href="'+dl+'" class="hitl-btn direct" style="text-decoration:none" download>下载 Markdown</a></div>'
    +'<pre style="max-height:420px;overflow:auto">'+escapeHtml(md)+'</pre>';
- }).catch(e=>{card.querySelector('.body').textContent='拼装失败: '+e;});
+ }).catch(e=>{card.querySelector('.body').textContent='导出失败: '+e;});
 }
 
 /* ═══ upload experiment results into inputs/ ═══ */
@@ -1217,7 +1217,7 @@ function uploadInputs(files){
  const feed=$('auto-feed');
  const card=document.createElement('div');card.className='card';
  card.style.cssText='border-left:3px solid var(--green)';
- card.innerHTML='<div class="head"><span class="who" style="color:var(--green)">📤 上传实验结果到 inputs/</span></div><div class="body">上传中…</div>';
+ card.innerHTML='<div class="head"><span class="who" style="color:var(--green)">实验结果 · inputs/</span></div><div class="body">上传中…</div>';
  feed.insertBefore(card,feed.firstChild);
  const body=card.querySelector('.body');
  const done=[];
@@ -1229,7 +1229,7 @@ function uploadInputs(files){
   }).catch(e=>done.push('✗ '+f.name+': '+e))
  )).then(()=>{
   body.innerHTML=done.map(escapeHtml).join('<br>')
-   +'<br><span style="color:var(--mut);font-size:11px">结果已放入 inputs/，点「▶ 继续推进」让 AI 读取真实数据进入分析阶段。</span>';
+   +'<br><span style="color:var(--mut);font-size:11px">上传成功的文件保存在 inputs/。核对文件后，点击「确认并继续」。</span>';
   smartScroll();
  });
 }
@@ -1379,7 +1379,7 @@ def _make_handler():
                     pid = project_id_for(ws)
                     if not _os.path.isfile(db):
                         self._send_json(200, {"ok": True, "markdown":
-                            f"# 项目进展报告 — {pid}\n\n_这个项目还没有持久化记录（尚未运行过）。_\n"})
+                            f"# 项目进展报告 — {pid}\n\n_暂无运行记录。_\n"})
                         return
                     conn = init_db(db)
                     try:
@@ -1470,9 +1470,9 @@ def serve(*, host="127.0.0.1", port=8732) -> None:
 
 def main() -> None:
     import argparse
-    p = argparse.ArgumentParser(description="AiViber — unified control tower")
-    p.add_argument("--host", default="127.0.0.1")
-    p.add_argument("--port", type=int, default=8732)
+    p = argparse.ArgumentParser(description="启动 AiViber 本地面板")
+    p.add_argument("--host", default="127.0.0.1", help="监听地址，默认 127.0.0.1。面板没有登录验证，请仅在本机使用。")
+    p.add_argument("--port", type=int, default=8732, help="本地端口，默认 8732")
     args = p.parse_args()
     serve(host=args.host, port=args.port)
 

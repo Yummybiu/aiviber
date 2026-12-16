@@ -2,7 +2,7 @@
 
 [![tests](https://github.com/Yummybiu/aiviber/actions/workflows/tests.yml/badge.svg)](https://github.com/Yummybiu/aiviber/actions/workflows/tests.yml)
 
-AiViber 把执行和复核分给不同的 Agent。复核时发现缺了一组对照实验，就把任务退回去补做。需要人拍板时，先保存进度，等确认后再继续。
+在 AiViber 里，一个 Agent 执行任务，另一个检查结果。每轮的工具调用和复核意见按项目记录，重新打开项目时可以从 SQLite 恢复进度。
 
 ## 本地运行
 
@@ -17,7 +17,7 @@ python -m dual_ai_orchestrator.examples.autonomous_demo
 
 [这个例子](src/dual_ai_orchestrator/examples/autonomous_demo.py)用预设的模型回复跑一遍调度流程，安装好依赖就能离线运行，不需要 API key。
 
-日志里出现 `REQUEST_EVIDENCE` 时，复核者要求补一组对照实验。下一轮补好后，流程会走到「是否对外发表」这一步，返回 `ESCALATE_HUMAN`。最后停在 `PAUSED` 是预期行为，例子到这里就结束了。
+例子里，现有结果不足以支持论文里的结论。日志中出现 `REQUEST_EVIDENCE` 后，下一轮会补做第三个目标域的消融实验。到发表这一步，调度器返回 `ESCALATE_HUMAN`，会话停在 `PAUSED`。示例用的是内存数据库，退出后不会留下待办。
 
 ## 接到自己的项目里
 

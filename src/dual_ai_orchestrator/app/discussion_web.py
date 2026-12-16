@@ -254,7 +254,7 @@ class DiscussionSession:
 
         # ═══ free discussion mode — agenda finished, user can keep the chat going ═══
         self._in_free = True
-        self._emit({"type": "agenda_done", "message": "正式议程结束 — 你可以继续插话，AI 会基于完整讨论上下文回应。"})
+        self._emit({"type": "agenda_done", "message": "复核结束。可以在下方补充问题，继续这次讨论。"})
 
         while not self._stop_event.is_set():
             human_text = self._wait_for_inject()
@@ -403,13 +403,13 @@ body.done #export-bar{display:flex}
 <!-- ════════════ top bar ════════════ -->
 <div id="topbar">
  <h1>AI Roundtable<span class="sub"> 多模型圆桌讨论</span></h1>
- <input id="topic" placeholder="论文主线 / 讨论主题 …" autofocus>
+ <input id="topic" placeholder="讨论主题，例如如何区分遮挡和光照对识别结果的影响？" autofocus>
  <label style="font-size:12px;color:var(--mut);display:flex;align-items:center;gap:4px">
   轮数<select id="rounds"><option value="1">1</option><option value="2" selected>2</option><option value="3">3</option></select>
  </label>
- <button class="btn-go" id="startBtn" onclick="start()">▶ 开始</button>
- <button class="btn-stop" id="stopBtn" onclick="stop()" style="display:none">⏹ 停止</button>
- <button class="btn-skip" id="skipBtn" onclick="skipCurrent()" style="display:none" title="跳过当前发言者">跳过 ⏭</button>
+ <button class="btn-go" id="startBtn" onclick="start()">开始</button>
+ <button class="btn-stop" id="stopBtn" onclick="stop()" style="display:none">停止</button>
+ <button class="btn-skip" id="skipBtn" onclick="skipCurrent()" style="display:none" title="跳过当前发言者">跳过</button>
  <button class="btn-gear" id="gearBtn" onclick="toggleDrawer()" title="设置">⚙</button>
 </div>
 
@@ -419,31 +419,31 @@ body.done #export-bar{display:flex}
 <!-- ════════════ settings drawer ════════════ -->
 <div id="overlay" onclick="toggleDrawer()"></div>
 <div id="drawer">
- <h2>⚙ 讨论设置</h2>
- <label>提案者 A 模型</label>
+ <h2>讨论设置</h2>
+ <label>A · 起草方案</label>
  <select id="setProposerModel">
   <option value="gpt-5.5">gpt-5.5 (GPT 系列)</option>
   <option value="gpt-5.4">gpt-5.4 (GPT 系列)</option>
   <option value="gpt-5.4-mini">gpt-5.4-mini (GPT 系列)</option>
  </select>
- <label>怀疑型 PI·B 模型</label>
+ <label>B · 提出质疑</label>
  <select id="setSkepticModel">
   <option value="deepseek-v4-pro" selected>deepseek-v4-pro (DeepSeek)</option>
   <option value="deepseek-chat">deepseek-chat (DeepSeek)</option>
  </select>
- <label>独立复核 C 模型</label>
+ <label>C · 独立复核</label>
  <select id="setReviewerModel">
   <option value="gpt-5.4-mini">gpt-5.4-mini (GPT 系列)</option>
   <option value="gpt-5.5">gpt-5.5 (GPT 系列)</option>
   <option value="gpt-5.4">gpt-5.4 (GPT 系列)</option>
  </select>
- <label>输出长度档位</label>
+ <label>回复长度</label>
  <select id="setLength">
-  <option value="brief">简洁 — 2-3 段直击要害</option>
-  <option value="standard" selected>标准 — 正常篇幅</option>
-  <option value="comprehensive">详尽 — 深度展开论述</option>
+  <option value="brief">简短（2–3 段）</option>
+  <option value="standard" selected>标准</option>
+  <option value="comprehensive">详细</option>
  </select>
- <div class="hint">长度档位也直接影响 API 费用，简洁模式成本最低。</div>
+ <div class="hint">回复越长，通常消耗的输出 token 越多。</div>
  <div class="actions">
   <button class="btn-go" onclick="saveSettings()" style="flex:1">保存设置</button>
   <button onclick="toggleDrawer()" style="flex:1;background:var(--border);color:var(--mut)">关闭</button>
@@ -453,8 +453,8 @@ body.done #export-bar{display:flex}
 <!-- ════════════ feed ════════════ -->
 <main id="feed">
  <div style="text-align:center;color:var(--mut);padding:40px 0;font-size:14px">
-  输入讨论主题，点击「开始」— 提案者(GPT)、怀疑型PI(DeepSeek)、复核(GPT) 将展开学术攻防。<br>
-  <span style="font-size:12px">左:提案者 · 右:批判者 · 中:终审 · 可随时插话</span>
+  输入讨论主题，选择轮数后点击「开始」。<br>
+  <span style="font-size:12px">左侧是方案，右侧是质疑，复核意见显示在中间。</span>
  </div>
 </main>
 
@@ -462,12 +462,12 @@ body.done #export-bar{display:flex}
 <div id="export-bar">
  <span style="color:var(--green)">✓ 讨论完成</span>
  <button onclick="downloadMD()" style="font:inherit;font-size:12px;padding:4px 12px;border-radius:6px;
-  background:var(--green);color:#0b0e14;border:none;cursor:pointer;font-weight:600;margin-left:auto">⏬ 下载 Markdown</button>
+  background:var(--green);color:#0b0e14;border:none;cursor:pointer;font-weight:600;margin-left:auto">下载 Markdown</button>
 </div>
 
 <!-- ════════════ bottom bar ════════════ -->
 <div id="bottombar">
- <textarea id="inject" placeholder="随时插话参与（Enter 发送，Shift+Enter 换行）…"
+ <textarea id="inject" placeholder="补充问题或意见（Enter 发送，Shift+Enter 换行）"
   onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();inject()}"></textarea>
  <button class="btn-inject" id="injectBtn" onclick="inject()" disabled>发送</button>
 </div>
@@ -553,7 +553,7 @@ async function inject(){
 function handle(ev){
  switch(ev.type){
  case 'status':
-  $('status-bar').innerHTML='<span class="dot"></span>'+ev.speaker+'（'+ev.model+'）正在思考…';
+  $('status-bar').innerHTML='<span class="dot"></span>'+ev.speaker+'（'+ev.model+'）正在生成回复…';
   if(currentCard){currentCard.classList.remove('streaming');currentCard=null;}
   currentSpeaker=ev.speaker;currentRole=ev.role||'';
   break;
@@ -586,7 +586,7 @@ function handle(ev){
     bodyEl.textContent='调用失败: '+ev.error;
    }else if(!ev.text||ev.text.trim()===''){
     currentCard.classList.add('empty');
-    bodyEl.innerHTML='⚠️ 该模型返回了空内容 — 下一轮可能已读到 (可能是 API 截断或内容过滤)';
+    bodyEl.innerHTML='本轮没有收到文本。请检查接口的返回内容和输出长度设置。';
    }
    // add action buttons
    if(!ev.error&&ev.text&&ev.text.trim()!==''){
@@ -633,7 +633,7 @@ function handle(ev){
 function copyTurn(btn){
  const body=btn.closest('.turn').querySelector('.body').textContent;
  navigator.clipboard.writeText(body).then(()=>{
-  btn.textContent='已复制!';setTimeout(()=>btn.textContent='复制',1500);
+  btn.textContent='已复制';setTimeout(()=>btn.textContent='复制',1500);
  });
 }
 

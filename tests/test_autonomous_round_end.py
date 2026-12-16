@@ -90,7 +90,8 @@ def test_plan_driven_max_rounds_stops_but_resumable_message():
     assert s._evaluate_round_end(3, "APPROVED") is True  # max rounds
     done = [e for e in s._emitted if e["type"] == "done"]
     assert done and done[0]["ok"] is False
-    assert "再次开始本项目可继续推进" in done[0]["message"]
+    assert "已完成 1/7 个阶段" in done[0]["message"]
+    assert "重新运行项目即可继续" in done[0]["message"]
 
 
 def test_plan_driven_escalate_stops():

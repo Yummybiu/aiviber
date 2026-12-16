@@ -178,4 +178,4 @@ def test_full_collaboration_loop_persists_and_resumes():
 
         assert "研究计划进度" in report
         assert "文献综述" in report
-        assert "独立复核裁定" in report or "supported" in report
+        assert "独立复核结果" in report or "supported" in report

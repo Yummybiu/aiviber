@@ -75,7 +75,7 @@ def _stream_sse(wfile, session: _StreamingSession) -> None:
 _PAGE = r"""<!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Autonomous Workbench · 自治工作台</title>
+<title>AiViber · 自动执行</title>
 <style>
 :root{--bg:#0b0e14;--surface:#131720;--card:#191e2a;--border:#242b38;
  --mut:#7c859a;--accent:#6ea8fe;--green:#3fb950;--orange:#f0883e;--red:#f85149;--purple:#a78bfa;
@@ -122,22 +122,22 @@ main{max-width:960px;margin:0 auto;padding:16px 18px 100px}
 </style></head>
 <body>
 <div id="topbar">
- <h1>Autonomous Workbench</h1>
- <input id="task" placeholder="描述任务… 例如: 重构 src/ 下的工具模块,增加单元测试" autofocus>
- <button class="btn-go" id="startBtn" onclick="start()">▶ 执行</button>
- <button class="btn-stop" id="stopBtn" onclick="stop()">⏹ 停止</button>
+ <h1>自动执行</h1>
+ <input id="task" placeholder="例如，给 src/ 下的工具函数补上单元测试" autofocus>
+ <button class="btn-go" id="startBtn" onclick="start()">执行</button>
+ <button class="btn-stop" id="stopBtn" onclick="stop()">断开连接</button>
 </div>
 <div id="status-bar"></div>
 <div id="stats">
- <span>🔒 Permission Gate: 活跃</span>
- <span>💰 Budget Sentinel: 活跃</span>
- <span>📝 Event Store: 记录中</span>
+ <span>权限检查</span>
+ <span>预算限制</span>
+ <span>事件记录</span>
  <span>👁 Supervisor: DeepSeek</span>
 </div>
 <main id="feed">
  <div id="empty-hint">
-  <p style="font-size:15px">👆 输入任务 — AI 执行者干事，AI 审查者把关</p>
-  <p style="font-size:12px;margin-top:6px">Permission Gate · Budget Sentinel · Event Store 全程在岗</p>
+  <p style="font-size:15px">输入任务，点击「执行」开始第一轮。</p>
+  <p style="font-size:12px;margin-top:6px">每轮的工具调用、返回结果和审查意见都会显示在这里。</p>
  </div>
 </main>
 <script>
@@ -157,7 +157,7 @@ function start(){
 
 function stop(){
  if(evtSource){evtSource.close();evtSource=null;}
- $('status-bar').innerHTML='已停止。';
+ $('status-bar').innerHTML='已断开连接，后台任务可能仍在运行。';
  $('stopBtn').style.display='none';$('startBtn').disabled=false;running=false;
 }
 
@@ -170,11 +170,11 @@ function handle(ev){
  switch(ev.type){
  case 'status':
   $('status-bar').innerHTML='<span class="dot"></span>'+ev.message;
-  if(ev.budget_limit) $('stats').innerHTML+='<span>💵 预算上限: $'+ev.budget_limit+'</span>';
+  if(ev.budget_limit) $('stats').innerHTML+='<span>预算上限: $'+ev.budget_limit+'</span>';
   break;
  case 'round_start':
   const tag=document.createElement('div');tag.className='round-tag';
-  tag.textContent='第 '+ev.round+' 轮 · '+(ev.phase==='executor'?'执行者干事':'审查者评估');
+  tag.textContent='第 '+ev.round+' 轮 · '+(ev.phase==='executor'?'执行任务':'审查结果');
   $('feed').appendChild(tag);
   break;
  case 'round_phase':
@@ -187,28 +187,28 @@ function handle(ev){
   $('stats').innerHTML=$('stats').innerHTML.replace(/工具调用: \d+/,'工具调用: '+toolCount);
   break;
  case 'tool_result':
-  card('tool-result','📋 结果: '+ev.name,'badge-result',(ev.result||'(空)').slice(0,2500));
+  card('tool-result','工具返回 · '+ev.name,'badge-result',(ev.result||'(空)').slice(0,2500));
   break;
  case 'gate_blocked':
-  card('gate-blocked','🚫 权限门拦截: '+ev.tool+' ('+ev.level+')','badge-block',
-   '原因: '+ev.reason+'\n该操作已升级为人工决策点。');
+  card('gate-blocked','权限不足，已拦截 · '+ev.tool+' ('+ev.level+')','badge-block',
+   '原因: '+ev.reason+'\n这项操作需要人工确认。');
   break;
  case 'executor_done':
-  card('','✅ 执行者总结 (本轮调用了 '+ev.tools_used+' 个工具)','badge-result',
+  card('','执行摘要 · 调用工具 '+ev.tools_used+' 次','badge-result',
    (ev.summary||'').slice(0,4000));
   break;
  case 'review':
   const isOk=ev.content&&ev.content.toUpperCase().startsWith('APPROVED');
-  card('review','🔍 审查者: '+(isOk?'通过 ✓':'需修改'),'badge-review',ev.content||'');
+  card('review','审查结果 · '+(isOk?'通过 ✓':'需修改'),'badge-review',ev.content||'');
   $('status-bar').innerHTML=isOk
    ?'<span style="color:var(--green)">审查通过 ✓</span>'
    :'<span style="color:var(--orange)">需修改，进入下一轮…</span>';
   break;
  case 'escalation':
-  const c=card('escalation','⚠️ 人工决策点: '+ev.reason+' (权限级别: '+ev.level+')','badge-escalation',
+  const c=card('escalation','等待确认 · '+ev.reason+' (权限级别: '+ev.level+')','badge-escalation',
    '已完成 '+ev.completed_rounds+' 轮，调用 '+ev.tools_called+' 次工具\n不可逆操作: '+(ev.irreversible?'是 ⚠️':'否'));
   const acts=document.createElement('div');acts.className='escalation-actions';
-  acts.innerHTML='<button class="btn-resume" onclick="stop()">继续执行</button><button class="btn-abort" onclick="stop()">终止任务</button>';
+  acts.innerHTML='<button class="btn-abort" onclick="stop()">断开连接</button>';
   c.appendChild(acts);break;
  case 'done':
   $('status-bar').innerHTML=ev.ok

@@ -496,7 +496,7 @@ class AutonomousSession:
         st = getattr(self, "_plan_state", None)
         if st is None or not st.has_plan:
             self._emit({"type": "plan_state", "has_plan": False,
-                         "message": "尚无研究计划——执行者将先提出阶段计划。"})
+                         "message": "正在拟定研究计划。"})
             return
         done, total = st.progress()
         cur = st.current_stage
@@ -586,12 +586,12 @@ class AutonomousSession:
             self._refresh_plan_state()
             self._emit({"type": "stage_completed", "stage_id": cur.stage_id,
                          "title": cur.title, "handoff": "human",
-                         "message": f"实验方案已交付。阶段「{cur.title}」挂起，等你运行实验。"})
+                         "message": f"「{cur.title}」已暂停，等待手动运行实验。"})
             self._emit_plan_state()
             self._emit_escalation(
                 f"实验阶段「{cur.title}」需要你亲自运行实验",
                 level="P2", irreversible=False,
-                message="⏸ 实验方案已就绪 → 请运行实验并把结果放入 inputs/，然后重新开始本项目以继续。",
+                message="请按方案运行实验，把结果放进 inputs/ 后继续当前项目。",
             )
             self._stop_event.set()
             return (
@@ -714,7 +714,7 @@ class AutonomousSession:
             self._emit_escalation(
                 f"方向性决策需人工确认（{level.value}）：{dr.decision_to_make[:120]}",
                 level=level.value, irreversible=level is PermissionLevel.P4,
-                message=f"⚠️ 决策升级（{level.value}）→ 等你拍板",
+                message=f"等待人工确认（{level.value}）",
                 incident_id=incident_id,
             )
             self._stop_event.set()
@@ -876,7 +876,7 @@ class AutonomousSession:
             # abort the escalation itself (the human is still notified via the
             # escalation event). Surface it so it isn't silently lost.
             self._emit({"type": "warning",
-                         "message": f"建事件单失败（不影响升级通知）：{exc}"})
+                         "message": f"未能保存待办，仍需人工确认：{exc}"})
             return None
 
     # ── public API ──────────────────────────────────────────────────────────
@@ -1054,12 +1054,12 @@ class AutonomousSession:
                          "central_question": self.central_question or "（未指定）",
                          "primary_claim": self.primary_claim or "（未指定）",
                          "field": getattr(self, "field", "") or "（未指定）",
-                         "message": "已锚定核心问题与主张——承重结论将以此为基准复核，AI 不得偏离。"})
+                         "message": "复核时将参考项目的研究问题和假设。"})
         if history:
             self._emit({"type": "resumed", "project_id": self.project_id,
                          "prior_rounds": history["prior_rounds"],
-                         "message": f"接续已有项目「{self.project_id}」：此前已推进 "
-                                    f"{history['prior_rounds']} 轮，从事件流恢复上下文。"})
+                         "message": f"已恢复「{self.project_id}」前 "
+                                    f"{history['prior_rounds']} 轮的记录。"})
 
         # Surface any experiment outputs the user dropped into inputs/ so the
         # Executor reads real results instead of inventing numbers (R: 你跑实验).
@@ -1068,7 +1068,7 @@ class AutonomousSession:
             self._emit({"type": "inputs_available", "files": input_files[:20],
                          "count": len(input_files),
                          "message": f"检测到 {len(input_files)} 个实验结果文件（inputs/），"
-                                    f"执行者将读取它们作为证据。"})
+                                    f"可用于后续分析。"})
 
         # Research-plan state: derived from the append-only event stream so a
         # reopened project resumes on the right stage (论文阶段规划器). On a fresh
@@ -1083,7 +1083,7 @@ class AutonomousSession:
         if getattr(self, "human_directive", ""):
             self._record_event(EventType.HUMAN_DIRECTIVE_ADDED, {"directive": self.human_directive[:500]})
             self._emit({"type": "human_directive", "directive": self.human_directive[:500],
-                         "message": f"已收到你的指示，将据此继续：{self.human_directive[:120]}"})
+                         "message": f"补充说明：{self.human_directive[:120]}"})
 
         for round_idx in range(1, self.max_rounds + 1):
             if self._stop_event.is_set():
@@ -1106,13 +1106,13 @@ class AutonomousSession:
             if verify == "CORRECTION":
                 if round_idx == self.max_rounds:
                     self._emit({"type": "done", "ok": False, "rounds": round_idx,
-                                 "message": f"已达最大轮数({self.max_rounds})，独立复核仍要求修正承重结论"})
+                                 "message": f"已达到 {self.max_rounds} 轮上限，关键结论仍需修改。"})
                     return
                 continue  # next round re-runs the Executor with the correction directive
 
             # ═══ Supervisor phase ═══
             self._emit({"type": "round_phase", "round": round_idx, "phase": "supervisor",
-                         "message": f"审查者评估中… (第 {round_idx} 轮)"})
+                         "message": f"正在审查第 {round_idx} 轮结果…"})
 
             review_text = self._call_supervisor(executor_result)
             self._emit({"type": "review", "round": round_idx, "content": review_text})
@@ -1202,7 +1202,7 @@ class AutonomousSession:
                     f"下一轮请基于已写入的文件继续，并尽快调用 complete_stage 收尾。）"
                 )
                 self._emit({"type": "warning",
-                             "message": f"执行者本轮未收尾（{exc}），不影响已完成的工作，将继续下一轮。"})
+                             "message": f"本轮执行中断（{exc}），将从下一轮继续。"})
         tools_used = sum(1 for e in tool_log if e["type"] == "tool_call")
         self._state.tools_called += tools_used
         self._record_usage("executor")  # one Executor model turn this round
@@ -1271,7 +1271,7 @@ class AutonomousSession:
                 done, total = st.progress()
                 self._emit({"type": "done", "ok": False, "rounds": round_idx,
                              "message": f"本次运行已达最大轮数({self.max_rounds})，"
-                                        f"研究计划进度 {done}/{total}（再次开始本项目可继续推进）。"})
+                                        f"已完成 {done}/{total} 个阶段。重新运行项目即可继续。"})
                 return True
             return False  # keep advancing the plan
 
@@ -1354,7 +1354,7 @@ class AutonomousSession:
                 self._emit_escalation(
                     f"独立复核质疑承重结论：{statement[:120]}",
                     level="P3", irreversible=False,
-                    message=f"⚠️ 独立复核（{outcome.verdict.verdict}）→ 需人工复核结论",
+                    message=f"复核结果为 {outcome.verdict.verdict}，需要人工检查结论。",
                     incident_id=incident_id,
                 )
                 self._record_event(EventType.HUMAN_ESCALATED, {

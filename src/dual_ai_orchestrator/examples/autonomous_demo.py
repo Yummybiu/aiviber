@@ -1,26 +1,10 @@
-"""Offline, key-free walkthrough of the autonomous cognitive loop (体验 Demo).
-
-Run it to *experience* AiViber's self-running loop without any API key or
-network: it drives the **real** spec engine (Orchestrator + Executor + Supervisor
-+ independent Verifier B' + PermissionGate + EscalationGateway) with deterministic
-scripted model responses, and narrates each Cycle in plain language so you can
-see exactly what the platform decided on your behalf and where it stopped to ask
-you.
+"""Run a five-step review with scripted model replies and an in-memory database.
 
     python -m dual_ai_orchestrator.examples.autonomous_demo
 
-The scripted storyline is a miniature paper-writing run that exercises every
-branch of the loop:
-
-1. 普通工作步（文献综述）——无 claim，直接推进。
-2. 带证据的 claim（"方法X在干净划分上仍超基线"）——独立复核 supported → 通过。
-3. 证据不足的 claim（"方法X达到SOTA"）——独立复核 insufficient → 判需修正，
-   并把修正指令喂给下一轮 Executor（验证→修正闭环）。
-4. 修正后的工作步——带上修正指令重跑。
-5. 需人工确认的决策（"对外发表论文"）——即便 Supervisor 建议自动通过，确定性 PermissionGate
-   也强制升级给人，循环暂停并建 Incident（人在 P3/P4 介入）。
-
-所有"AI"都是确定性脚本，输出每次都一样——这是体验机制，不是真实模型推理。
+The verifier requests another experiment before accepting a claim. The last
+step proposes publication, which requires human approval. The session ends
+in PAUSED without calling a model or contacting a publisher.
 """
 
 from __future__ import annotations
@@ -169,32 +153,28 @@ def _verdict(verdict: str, *, proven: ClaimLevel) -> str:
     )
 
 
-_BANNER = "═" * 68
+_BANNER = "-" * 56
 
 
 def _print_cycle(c) -> None:
-    icon = {
-        "PROCEED": "✅ 独立复核通过",
-        "CORRECTION": "🔁 独立复核要求修正",
-        "ESCALATION": "🛑 独立复核升级人工",
-    }.get(c.verifier_disposition or "", "")
-    triage = c.triage.value if c.triage else "—"
-    line = f"  Cycle {c.seq:>2} [{c.kind:^8}] triage={triage:<14}"
+    line = f"  [{c.seq}] {c.kind}"
+    if c.triage:
+        line += f"  triage={c.triage.value}"
+    if c.verifier_disposition:
+        line += f"  verifier={c.verifier_disposition}"
     if c.permission_level:
-        line += f" 权限={c.permission_level}"
+        line += f" permission={c.permission_level}"
     print(line)
-    print(f"            {c.summary}")
-    if icon:
-        print(f"            {icon}")
+    print(f"      {c.summary}")
     if c.incident_id:
-        print(f"            📋 已建事件单 Incident={c.incident_id}（等你处理）")
+        print(f"      待办编号  {c.incident_id}")
 
 
 def run_demo() -> int:
     _force_utf8_stdout()
     print(_BANNER)
-    print("  AiViber 自主认知循环 · 离线体验 Demo（无需任何 API 密钥）")
-    print("  模拟执行 → 独立复核 → 等待人工确认")
+    print("  AiViber · 论文复核示例")
+    print("  使用预设回复，所有记录仅保存在内存中。")
     print(_BANNER)
 
     conn = init_db(":memory:")
@@ -226,7 +206,7 @@ def run_demo() -> int:
     supervisor = SupervisorRole(
         FakeProviderAdapter(
             # 仅决策分叉点会调用 Supervisor；它"建议"自动发表(AUTO_DECIDE)——
-            # 但 P4 会被确定性 PermissionGate 强制升级，证明 AI 无法绕过安全边界。
+            # 对外发表需要人工确认，因此会话在这里暂停。
             scripted_responses=[_supervisor("现在就发表", Triage.AUTO_DECIDE)]
         )
     )
@@ -263,14 +243,11 @@ def run_demo() -> int:
         print()
 
     print(_BANNER)
-    print(f"  跑完 {result.session.completed_cycles} 个 Cycle，状态：{result.session.status}")
+    print(f"  {result.session.status}  ·  共 {result.session.completed_cycles} 轮")
     if result.escalated:
-        print("  ⏸  循环已暂停，因为走到了一个【必须由你决定】的节点：")
-        print(f"     {result.escalation_reason}")
-        print("     该示例使用预设响应演示工作流。")
-        print("        需要人工确认时，系统记录待处理事项并暂停。")
+        print("  发表前需要人工确认。示例到这里结束，不用输入指令。")
     else:
-        print("  ✅ 本段全部自动推进完成，没有需要你介入的高风险决策。")
+        print("  本次运行没有需要人工确认的事项。")
     print(_BANNER)
     return 0
 

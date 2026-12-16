@@ -27,7 +27,7 @@ class _Ev:
 def test_empty_project_is_honest():
     md = build_markdown_report("proj", [])
     assert "# 项目进展报告 — proj" in md
-    assert "还没有产生可报告的进展" in md
+    assert "暂无运行记录" in md
 
 
 def test_plan_progress_section():
@@ -41,7 +41,7 @@ def test_plan_progress_section():
     assert "1/7" in md
     assert "[x] **文献综述**" in md
     assert "◀ 进行中" in md  # method is current
-    assert "_(你来跑实验)_" in md  # the experiment stage is flagged
+    assert "_(需手动运行)_" in md  # the experiment stage is flagged
     assert "**任务**：写一篇论文" in md
 
 
@@ -53,9 +53,9 @@ def test_decision_and_escalation_buckets():
         _Ev("EXPERIMENT_COMPLETED", {"round": 1, "summary": "建立了方法框架"}),
     ]
     md = build_markdown_report("proj", events)
-    assert "## 治理决策" in md and "用对比学习" in md
-    assert "## 升级给你的节点" in md and "是否对外发表" in md
-    assert "## 独立复核裁定" in md and "supported" in md
+    assert "## 决策记录" in md and "用对比学习" in md
+    assert "## 需要人工确认的事项" in md and "是否对外发表" in md
+    assert "## 独立复核结果" in md and "supported" in md
     assert "## 执行步骤记录" in md and "方法框架" in md
 
 
@@ -66,7 +66,7 @@ def test_experiment_handoff_noted():
         _Ev("STAGE_COMPLETED", {"stage_id": "run_experiment", "handoff": "human"}),
     ]
     md = build_markdown_report("proj", events)
-    assert "交付实验方案" in md
+    assert "实验方案已生成" in md
 
 
 def test_deterministic_same_events_same_report():

@@ -81,7 +81,7 @@ def _stream_sse(wfile, tailer: _LogTailer) -> None:
 _PAGE = r"""<!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>AiViber · 实时监视</title>
+<title>AiViber · 运行记录</title>
 <style>
 :root{--bg:#0b0e14;--surface:#131720;--card:#191e2a;--border:#242b38;
  --mut:#7c859a;--accent:#6ea8fe;--green:#3fb950;--orange:#f0883e;--red:#f85149;--purple:#a78bfa;
@@ -120,11 +120,11 @@ main{max-width:960px;margin:0 auto;padding:16px 18px 100px}
 </style></head>
 <body>
 <div id="topbar">
- <h1>AiViber · 实时监视</h1>
+ <h1>AiViber · 运行记录</h1>
  <span id="connBadge" class="badge-wait">等待连接…</span>
  <span style="font-size:11px;color:var(--mut)">Claude Code (执行) ⟷ DeepSeek (审查)</span>
 </div>
-<div id="guide">💡 用法：<b>先双击启动监视.bat</b> → 然后在 Claude Code 对话中给 cc 发任务。每一步都会实时出现在下方。</div>
+<div id="guide">打开页面时会载入已有记录。新事件会按时间追加到下方。</div>
 <div id="stats">
  <span id="statCount">事件: 0</span>
  <span id="statUpdate">最后更新: --</span>
@@ -133,8 +133,8 @@ main{max-width:960px;margin:0 auto;padding:16px 18px 100px}
 <main id="feed">
  <div id="empty">
   <div class="pulse"></div>
-  <p style="font-size:15px">等待 cc 开始执行任务…</p>
-  <p style="font-size:12px;margin-top:6px">在 Claude Code 对话中说 "cc, 做 XXX"，每一步都会实时出现在这里。</p>
+  <p style="font-size:15px">暂无运行记录</p>
+  <p style="font-size:12px;margin-top:6px">收到第一条日志后，页面会自动更新。</p>
   <p style="font-size:12px">Claude Code 的操作用<span style="color:var(--accent)">蓝色</span>显示，DeepSeek 的审查用<span style="color:var(--purple)">紫色</span>显示。</p>
  </div>
 </main>
@@ -233,7 +233,7 @@ function render(ev){
  if(ev.type==='escalation')cls='event escalation';
  d.className=cls;
 
- const labels={claude:'Claude Code (执行者)',deepseek:'DeepSeek (审查者)',human:'人类',system:'系统'};
+ const labels={claude:'Claude Code (执行者)',deepseek:'DeepSeek (审查者)',human:'用户',system:'系统'};
  const icons={claude:'🔵',deepseek:'🟣',human:'👤',system:'⚙'};
  const actor=ev.actor||'system';
 

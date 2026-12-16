@@ -67,7 +67,7 @@ def _stream_sse(wfile, session: _StreamingVibeSession) -> None:
 _PAGE = r"""<!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Vibe Coding · AI 执行面板</title>
+<title>Vibe · 执行任务</title>
 <style>
 :root{--bg:#0b0e14;--surface:#131720;--card:#191e2a;--border:#242b38;--mut:#7c859a;
  --accent:#6ea8fe;--green:#3fb950;--orange:#f0883e;--red:#f85149;--purple:#a78bfa;
@@ -111,16 +111,16 @@ main{max-width:960px;margin:0 auto;padding:16px 18px 100px}
 </style></head>
 <body>
 <div id="topbar">
- <h1>Vibe Coding · AI 执行面板</h1>
- <input id="task" placeholder="描述任务，例如: 在 src/ 下创建一个数据分析脚本…" autofocus>
- <button class="btn-go" id="startBtn" onclick="start()">▶ 执行</button>
- <button class="btn-stop" id="stopBtn" onclick="stop()">⏹ 停止</button>
+ <h1>Vibe · 执行任务</h1>
+ <input id="task" placeholder="例如，统计 data/ 下每个 CSV 文件的行数" autofocus>
+ <button class="btn-go" id="startBtn" onclick="start()">执行</button>
+ <button class="btn-stop" id="stopBtn" onclick="stop()">断开连接</button>
 </div>
 <div id="status-bar"></div>
 <main id="feed">
  <div id="empty-hint">
-  <p>👆 输入你要完成的任务</p>
-  <p style="font-size:12px">执行者会读取文件、写代码、运行命令 — 审查者会评估结果</p>
+  <p>输入任务后点击「执行」。</p>
+  <p style="font-size:12px">执行时可能会读写文件或运行命令。每轮结束后会显示审查意见。</p>
  </div>
 </main>
 <script>
@@ -140,7 +140,7 @@ function start(){
 
 function stop(){
  if(evtSource){evtSource.close();evtSource=null;}
- $('status-bar').innerHTML='已停止。';
+ $('status-bar').innerHTML='已断开连接，后台任务可能仍在运行。';
  $('stopBtn').style.display='none';$('startBtn').disabled=false;running=false;
 }
 
@@ -174,12 +174,12 @@ function handle(ev){
   break;
 
  case 'executor_done':
-  addCard('','执行者总结','✅',(ev.summary||'').slice(0,4000));
+  addCard('','执行摘要','✅',(ev.summary||'').slice(0,4000));
   break;
 
  case 'review':
   const isApproved=ev.content&&ev.content.toUpperCase().startsWith('APPROVED');
-  addCard('review-card','审查者评估','🔍',ev.content||'');
+  addCard('review-card','审查意见','🔍',ev.content||'');
   $('status-bar').innerHTML=isApproved
    ?'<span style="color:var(--green)">审查通过 ✓</span>'
    :'<span style="color:var(--orange)">需要修改，进入下一轮…</span>';

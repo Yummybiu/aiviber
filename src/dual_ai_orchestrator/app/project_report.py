@@ -64,7 +64,7 @@ def build_markdown_report(project_id: str, events: Iterable[Any], *, task: str =
         for s in plan_state.plan.stages:
             mark = "x" if s.stage_id in plan_state.completed_stage_ids else " "
             cur_mark = " ◀ 进行中" if (cur and s.stage_id == cur.stage_id) else ""
-            human = " _(你来跑实验)_" if s.needs_human else ""
+            human = " _(需手动运行)_" if s.needs_human else ""
             lines.append(f"- [{mark}] **{s.title}**{human}{cur_mark} — {s.goal}")
 
     # --- buckets -----------------------------------------------------------
@@ -79,7 +79,7 @@ def build_markdown_report(project_id: str, events: Iterable[Any], *, task: str =
         p = _payload(ev)
         ts = _created(ev)
         if et == "STAGE_COMPLETED":
-            handoff = "（交付实验方案，等你运行）" if p.get("handoff") == "human" else ""
+            handoff = "（实验方案已生成，等待手动运行）" if p.get("handoff") == "human" else ""
             stages_done.append(f"- `{ts}` {p.get('stage_id', '?')} {handoff}")
         elif et == "PERMISSION_DECIDED" and p.get("decision"):
             decisions.append(
@@ -93,7 +93,7 @@ def build_markdown_report(project_id: str, events: Iterable[Any], *, task: str =
             v = p.get("verdict", "")
             stage = p.get("stage_id", "")
             if v:
-                verdicts.append(f"- `{ts}` [{stage}] 独立复核裁定：**{v}**")
+                verdicts.append(f"- `{ts}` [{stage}] 独立复核结果：**{v}**")
         elif et == "EXPERIMENT_COMPLETED":
             summary = str(p.get("summary", "")).strip()
             if summary:
@@ -105,15 +105,15 @@ def build_markdown_report(project_id: str, events: Iterable[Any], *, task: str =
         lines.append("")
         lines.extend(stages_done)
     if decisions:
-        lines.append("\n## 治理决策（AI 替你裁定 / 升级）")
+        lines.append("\n## 决策记录")
         lines.append("")
         lines.extend(decisions)
     if verdicts:
-        lines.append("\n## 独立复核裁定")
+        lines.append("\n## 独立复核结果")
         lines.append("")
         lines.extend(verdicts)
     if escalations:
-        lines.append("\n## 升级给你的节点")
+        lines.append("\n## 需要人工确认的事项")
         lines.append("")
         lines.extend(escalations)
     if exp_steps:
@@ -122,6 +122,6 @@ def build_markdown_report(project_id: str, events: Iterable[Any], *, task: str =
         lines.extend(exp_steps[-20:])
 
     if not (plan_state.has_plan or stages_done or decisions or verdicts or escalations or exp_steps):
-        lines.append("\n_这个项目还没有产生可报告的进展。_")
+        lines.append("\n_暂无运行记录。_")
 
     return "\n".join(lines) + "\n"
